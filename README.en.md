@@ -39,7 +39,7 @@ Or use the CLI on the machine running Magpie:
     magpie plugin add github:cdredfox/magpie-hy-translate
     magpie plugin login txhy-translate
 
-Signing in just means **pressing Enter**: the service is anonymous, and the plugin mints a device ID and exchanges/renews credentials automatically. No Tencent account, Cookie, API key, or browser is involved. Sign-in performs one real translation to verify connectivity. Credentials are stored in Magpie's config directory as `plugin-auth.json` (permission 600); do not share this file.
+Signing in asks for **nothing at all**: the service is anonymous, and the plugin mints a device ID and exchanges/renews credentials automatically. No Tencent account, Cookie, API key, or browser is involved. Sign-in performs one real translation to verify connectivity. Credentials are stored in Magpie's config directory as `plugin-auth.json` (permission 600); do not share this file.
 
 To update, use Magpie's plugin update, or run `magpie plugin update`.
 

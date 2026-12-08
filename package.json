@@ -1,6 +1,6 @@
 {
   "name": "opencode-txhy-translate-auth",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Magpie/OpenCode provider plugin: Tencent Hy (混元) translate — the engine behind the Tencent Hy Translate Chrome extension — behind a chat-completions API.",
   "type": "module",
   "main": "./index.mjs",

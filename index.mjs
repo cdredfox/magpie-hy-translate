@@ -30,7 +30,7 @@ const PROVIDER = "txhy-translate";
 const BASE = "https://translate.hunyuan.tencent.com";
 const ANON_LOGIN_PATH = "/api/login/anon";
 const TRANSLATE_PATH = "/api/v1/translate";
-const PLUGIN_VERSION = "0.1.0";
+const PLUGIN_VERSION = "0.1.1";
 
 /** Sent as `X-Source`, matching the extension's client label. */
 const X_SOURCE = "pc_plugin";
@@ -739,18 +739,11 @@ export const TxhyTranslateAuthPlugin = async ({ client }) => {
       methods: [
         {
           type: "api",
+          // Magpie extension: the plugin supplies the credential itself, so
+          // the browser sign-in and `magpie plugin login` ask for no key.
+          keyless: true,
           label: "腾讯 Hy 翻译（匿名登录）",
-          // The service is anonymous: nothing to type. The prompt exists only
-          // so magpie hands us an answer at all; pressing enter is enough.
-          prompts: [
-            {
-              type: "text",
-              key: "placeholder",
-              message: "直接回车即可（无需填写）",
-              placeholder: "(留空，直接回车)",
-            },
-          ],
-          async authorize(inputs) {
+          async authorize() {
             const client = createAuthClient({ log: (l, m) => log(l, m) });
             let auth;
             try {

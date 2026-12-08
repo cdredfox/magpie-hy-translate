@@ -1,5 +1,5 @@
 import { test, expect, describe, mock } from "bun:test";
-import { _internal } from "./index.mjs";
+import { _internal, TxhyTranslateAuthPlugin } from "./index.mjs";
 
 const {
   parseModelRef,
@@ -540,5 +540,19 @@ describe("maskToken", () => {
   test("shows only the tail", () => {
     expect(maskToken("abcdefghij")).toBe("…ghij");
     expect(maskToken("")).toBe("(empty)");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Plugin auth declaration
+// ---------------------------------------------------------------------------
+
+describe("auth method", () => {
+  test("is keyless and asks no questions", async () => {
+    const plugin = await TxhyTranslateAuthPlugin({});
+    const method = plugin.auth.methods[0];
+    expect(method.type).toBe("api");
+    expect(method.keyless).toBe(true);
+    expect(method.prompts ?? []).toHaveLength(0);
   });
 });
