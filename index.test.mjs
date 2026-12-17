@@ -54,7 +54,7 @@ describe("parseModelRef", () => {
 describe("normalizeOutLang", () => {
   test("passes through upstream codes", () => {
     expect(normalizeOutLang("zh")).toBe("zh");
-    expect(normalizeOutLang("zh-TR")).toBe("zh-TR");
+    expect(normalizeOutLang("zh-TR")).toBe("zh-TW");
     expect(normalizeOutLang("en")).toBe("en");
     expect(normalizeOutLang("auto")).toBe("auto");
     expect(normalizeOutLang("AUTO")).toBe("auto");
@@ -63,8 +63,8 @@ describe("normalizeOutLang", () => {
   test("maps aliases", () => {
     expect(normalizeOutLang("zh-CN")).toBe("zh");
     expect(normalizeOutLang("zh-Hans")).toBe("zh");
-    expect(normalizeOutLang("zh-TW")).toBe("zh-TR");
-    expect(normalizeOutLang("zh-Hant")).toBe("zh-TR");
+    expect(normalizeOutLang("zh-TW")).toBe("zh-TW");
+    expect(normalizeOutLang("zh-Hant")).toBe("zh-TW");
     expect(normalizeOutLang("pt-BR")).toBe("pt");
   });
 
@@ -80,7 +80,7 @@ describe("normalizeOutLang", () => {
 
   test("the supported set matches the extension's language list", () => {
     expect(SUPPORTED_LANGS.size).toBe(38);
-    expect(SUPPORTED_LANGS.has("zh-TR")).toBe(true);
+    expect(SUPPORTED_LANGS.has("zh-TW")).toBe(true);
     expect(SUPPORTED_LANGS.has("yue")).toBe(true);
     expect(SUPPORTED_LANGS.has("fil")).toBe(true);
   });
@@ -444,7 +444,7 @@ describe("decodeChatRequest", () => {
       model: "hy",
       messages: [{ role: "user", content: "翻譯成繁體中文：\n\n简体内容" }],
     });
-    expect(req.targetLang).toBe("zh-TR");
+    expect(req.targetLang).toBe("zh-TW");
   });
 
   test("reads scene from the model name", () => {

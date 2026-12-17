@@ -17,7 +17,7 @@
  *       ({choices:[{delta:{content},finish_reason}]}, `detected_language`
  *       signal, `data: [DONE]` terminator)
  *     - non-streaming (stream:false): { translated_text, detected_language }
- *   Language codes: zh, zh-TR (繁体), yue, en, ja, ko, fr, de, es, pt, ru, ar,
+ *   Language codes: zh, zh-TW (繁体), yue, en, ja, ko, fr, de, es, pt, ru, ar,
  *   it, th, tr, vi, ms, id, fil, hi, pl, cs, nl, km, my, fa, gu, ur, te, mr,
  *   he, bn, ta, uk, bo, kk, mn, ug.
  *
@@ -66,9 +66,9 @@ const STYLE_CODES = {
   legal: "legal_contract",
 };
 
-/** Language codes the endpoint accepts (`zh-TR` is traditional Chinese). */
+/** Language codes the endpoint accepts (`zh-TW` is traditional Chinese). */
 const SUPPORTED_LANGS = new Set([
-  "zh", "zh-TR", "yue", "en", "ja", "ko", "fr", "de", "es", "pt", "ru", "ar",
+  "zh", "zh-TW", "yue", "en", "ja", "ko", "fr", "de", "es", "pt", "ru", "ar",
   "it", "th", "tr", "vi", "ms", "id", "fil", "hi", "pl", "cs", "nl", "km",
   "my", "fa", "gu", "ur", "te", "mr", "he", "bn", "ta", "uk", "bo", "kk",
   "mn", "ug",
@@ -422,15 +422,16 @@ async function translateAll({
 
 /**
  * Map an incoming language hint to an upstream code. Accepts the upstream
- * set plus common aliases (`zh-TW`/`zh-Hant` -> `zh-TR`, `zh-CN`/`zh-Hans` ->
+ * set plus common aliases (`zh-TW`/`zh-Hant` -> `zh-TW`, `zh-CN`/`zh-Hans` ->
  * `zh`, `pt-BR` -> `pt`, `fil`/`tl` -> `fil`, etc.). `auto` passes through.
  */
 const LANG_ALIASES = {
   "zh-cn": "zh",
   "zh-hans": "zh",
-  "zh-tw": "zh-TR",
-  "zh-hant": "zh-TR",
-  "zh-hk": "zh-TR",
+  "zh-tw": "zh-TW",
+  "zh-hant": "zh-TW",
+  "zh-hk": "zh-TW",
+  "zh-tr": "zh-TW",
   "pt-br": "pt",
   "in": "id",
   "tl": "fil",
@@ -516,7 +517,7 @@ function decodeChatRequest(body) {
 
 /** Phrases that mark a segment as an instruction rather than content. */
 const INSTRUCTION_PATTERNS = [
-  /^(请|请将|请把|把|将)?\s*[^\n：:]{0,25}?(翻译|翻譯|译|譯)(成|为|到)\s*[^：:\n]{1,20}\s*[：:]?\s*$/,
+  /^(请|请将|请把|把|将)?\s*[^\n：:]{0,25}?(翻译|翻譯|译|譯)(成|为|為|到)\s*[^：:\n]{1,20}\s*[：:]?\s*$/,
   /^(请)?(翻译|翻譯|译|譯)(如下|以下)?\s*[：:]\s*$/,
   /^translate\s+(the\s+)?(following\s+)?(text\s+)?(in)?to\s+[^:\n]{1,30}\s*[：:.]?\s*$/i,
   /^translate\s+(the\s+)?(following|below|above)\b[^:\n]{0,30}\s*[：:]\s*$/i,
@@ -546,7 +547,7 @@ function stripInstructions(segments) {
   if (list.length && !changed) {
     const first = list[0];
     const m = first.match(
-      /^\s*(?:请|请将|请把|把|将)?\s*[^\n：:]{0,25}?(?:翻译|翻譯|译|譯)(?:成|为|到)\s*[^：:\n]{1,20}\s*[：:]\s*/,
+      /^\s*(?:请|请将|请把|把|将)?\s*[^\n：:]{0,25}?(?:翻译|翻譯|译|譯)(?:成|为|為|到)\s*[^：:\n]{1,20}\s*[：:]\s*/,
     );
     if (m && first.length > m[0].length) {
       list[0] = first.slice(m[0].length);
@@ -572,7 +573,7 @@ function stripInstructions(segments) {
 
 const LANG_WORDS = {
   // "traditional chinese" must win over "chinese": both contain the word.
-  "zh-TR": ["traditional chinese", "繁體中文", "繁体中文", "繁體", "繁体", "zh-tw", "zh-hant"],
+  "zh-TW": ["traditional chinese", "繁體中文", "繁体中文", "繁體", "繁体", "zh-tw", "zh-hant"],
   zh: ["chinese", "简体中文", "簡體中文", "中文", "简体", "zh-cn", "zh-hans"],
   en: ["english", "英文", "英语"],
   ja: ["japanese", "日语", "日文"],
