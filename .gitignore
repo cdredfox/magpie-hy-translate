@@ -1,0 +1,3 @@
+# Capture files may contain real (possibly still valid) anon tokens.
+*.har
+node_modules/

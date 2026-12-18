@@ -8,18 +8,23 @@
  * to translate, calls `POST /api/v1/translate`, and re-emits the result as a
  * chat-completions stream (or a single non-streaming completion).
  *
- * Upstream contract (extracted from extension build 0.2.0):
- *   POST {base}/api/login/anon   { deviceId } -> { userId, token, maxAge? }
+ * Upstream contract (extracted from extension build 0.2.2):
+ *   POST {base}/api/login/anon   { deviceId } -> { userId, token, maxAge?, isAnon? }
  *   POST {base}/api/v1/translate
- *     headers: X-Source: pc_plugin, X-ID: <userId>, X-Token: <token>
+ *     headers: X-Source: pc_plugin, X-App-Version: <ext version>,
+ *              X-ID: <userId>, X-Token: <token>
  *     body: { source_text, source_language, target_language, scene, style?, stream? }
  *     - streaming: chat-completions-shaped SSE frames
  *       ({choices:[{delta:{content},finish_reason}]}, `detected_language`
  *       signal, `data: [DONE]` terminator)
  *     - non-streaming (stream:false): { translated_text, detected_language }
- *   Language codes: zh, zh-TW (繁体), yue, en, ja, ko, fr, de, es, pt, ru, ar,
- *   it, th, tr, vi, ms, id, fil, hi, pl, cs, nl, km, my, fa, gu, ur, te, mr,
- *   he, bn, ta, uk, bo, kk, mn, ug.
+ *   Language codes: 102 codes from POST /api/v1/config, including zh, zh-TW
+ *   (繁体), yue, en, ja, ko, fr, de, es, pt, ru, ar, it, th, tr, vi, ms, id,
+ *   fil, hi, pl, cs, nl, km, my, fa, gu, ur, te, mr, he, bn, ta, uk, bo, kk,
+ *   mn, ug, el, ro, hu, bg, sr, hr, sk, sl, sq, mk, be, lt, lv, et, fi, sv,
+ *   da, nb, nn, is, ga, gd, cy, ca, gl, eu, af, lb, mt, eo, yi, hy, ka, az,
+ *   uz, ky, tk, tg, tt, ba, ku, ckb, ps, ne, si, pa, sd, as, or, kn, ml, sa,
+ *   lo, jv, su, ceb, war, sw, am, so, mg, ht, kk-Cyrl, mn-Cyrl.
  *
  * The service is anonymous: no user account involved. The plugin mints a
  * device id, performs the anon login, and refreshes the token on its own; the
@@ -30,7 +35,14 @@ const PROVIDER = "txhy-translate";
 const BASE = "https://translate.hunyuan.tencent.com";
 const ANON_LOGIN_PATH = "/api/login/anon";
 const TRANSLATE_PATH = "/api/v1/translate";
-const PLUGIN_VERSION = "0.1.1";
+const PLUGIN_VERSION = "0.2.0";
+
+/**
+ * Sent as `X-App-Version`, matching the official extension's build.
+ * Bump this when tracking a new extension release; the server has not been
+ * observed to gate on it yet.
+ */
+const EXT_APP_VERSION = "0.2.2";
 
 /** Sent as `X-Source`, matching the extension's client label. */
 const X_SOURCE = "pc_plugin";
@@ -66,13 +78,25 @@ const STYLE_CODES = {
   legal: "legal_contract",
 };
 
-/** Language codes the endpoint accepts (`zh-TW` is traditional Chinese). */
+/**
+ * Language codes the endpoint accepts (`zh-TW` is traditional Chinese).
+ * Mirrors the `languages` list served by POST /api/v1/config in extension
+ * build 0.2.2 (102 codes, including the Cyrillic-script variants).
+ */
 const SUPPORTED_LANGS = new Set([
-  "zh", "zh-TW", "yue", "en", "ja", "ko", "fr", "de", "es", "pt", "ru", "ar",
+  "zh", "en", "yue", "zh-TW", "ja", "ko", "fr", "de", "es", "pt", "ru", "ar",
   "it", "th", "tr", "vi", "ms", "id", "fil", "hi", "pl", "cs", "nl", "km",
   "my", "fa", "gu", "ur", "te", "mr", "he", "bn", "ta", "uk", "bo", "kk",
-  "mn", "ug",
+  "mn", "ug", "el", "ro", "hu", "bg", "sr", "hr", "sk", "sl", "sq", "mk",
+  "be", "lt", "lv", "et", "fi", "sv", "da", "nb", "nn", "is", "ga", "gd",
+  "cy", "ca", "gl", "eu", "af", "lb", "mt", "eo", "yi", "hy", "ka", "az",
+  "uz", "ky", "tk", "tg", "tt", "ba", "ku", "ckb", "ps", "ne", "si", "pa",
+  "sd", "as", "or", "kn", "ml", "sa", "lo", "jv", "su", "ceb", "war", "sw",
+  "am", "so", "mg", "ht", "kk-Cyrl", "mn-Cyrl",
 ]);
+
+/** Map lowercase code to canonical form for case-insensitive lookup. */
+const CANON_LANG = new Map([...SUPPORTED_LANGS].map(c => [c.toLowerCase(), c]));
 
 /** Upstream text limits, matching the extension's own constants. */
 const LIMITS = {
@@ -142,6 +166,7 @@ function createAuthClient({ deviceId, fetchImpl = fetch, log = () => {} } = {}) 
         accept: "application/json",
         "content-type": "application/json",
         "x-source": X_SOURCE,
+        "x-app-version": EXT_APP_VERSION,
         "user-agent": userAgent(),
       },
       body: JSON.stringify({ deviceId: id }),
@@ -200,6 +225,7 @@ function userAgent() {
 function authHeaders(auth) {
   return {
     "x-source": X_SOURCE,
+    "x-app-version": EXT_APP_VERSION,
     "x-id": auth.userId,
     "x-token": auth.token,
   };
@@ -435,7 +461,11 @@ const LANG_ALIASES = {
   "pt-br": "pt",
   "in": "id",
   "tl": "fil",
-  "no": "nl",
+  "no": "nb",
+  "iw": "he",
+  "ji": "yi",
+  "jw": "jv",
+  "mo": "ro",
 };
 
 function normalizeOutLang(lang) {
@@ -443,11 +473,13 @@ function normalizeOutLang(lang) {
   if (!l || l.toLowerCase() === "auto") return "auto";
   const lower = l.toLowerCase();
   if (LANG_ALIASES[lower]) return LANG_ALIASES[lower];
-  if (SUPPORTED_LANGS.has(l)) return l;
-  if (SUPPORTED_LANGS.has(lower)) return lower;
-  // Base code of a BCP-47 tag ("en-US" -> "en").
+  // Try exact match via canonical map (handles case-insensitive script variants).
+  const canonical = CANON_LANG.get(lower);
+  if (canonical) return canonical;
+  // Try base code of a BCP-47 tag ("en-US" -> "en", "sr-Latn" -> "sr").
   const base = lower.split("-")[0];
-  if (SUPPORTED_LANGS.has(base)) return base;
+  const baseCanon = CANON_LANG.get(base);
+  if (baseCanon) return baseCanon;
   if (LANG_ALIASES[base]) return LANG_ALIASES[base];
   return l; // let upstream decide / reject
 }
@@ -874,11 +906,13 @@ export const _internal = {
   ANON_LOGIN_PATH,
   TRANSLATE_PATH,
   X_SOURCE,
+  EXT_APP_VERSION,
   SCENES,
   STYLES,
   STYLE_CODES,
   SUPPORTED_LANGS,
   LIMITS,
+  LANG_WORDS,
   parseModelRef,
   newDeviceId,
   createAuthClient,

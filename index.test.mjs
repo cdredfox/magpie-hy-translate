@@ -20,6 +20,8 @@ const {
   maskToken,
   SCENES,
   SUPPORTED_LANGS,
+  EXT_APP_VERSION,
+  LANG_WORDS,
 } = _internal;
 
 // ---------------------------------------------------------------------------
@@ -71,6 +73,25 @@ describe("normalizeOutLang", () => {
   test("reduces BCP-47 tags to the base code", () => {
     expect(normalizeOutLang("en-US")).toBe("en");
     expect(normalizeOutLang("ja-JP")).toBe("ja");
+    expect(normalizeOutLang("sr-Latn")).toBe("sr");
+    expect(normalizeOutLang("kk-Latn")).toBe("kk");
+  });
+
+  test("maps legacy codes onto the served language set", () => {
+    expect(normalizeOutLang("no")).toBe("nb"); // Norwegian (legacy) -> Bokmål (bugfix)
+    expect(normalizeOutLang("iw")).toBe("he"); // Hebrew (legacy)
+    expect(normalizeOutLang("ji")).toBe("yi"); // Yiddish (legacy)
+    expect(normalizeOutLang("jw")).toBe("jv"); // Javanese (legacy)
+    expect(normalizeOutLang("mo")).toBe("ro"); // Moldovan (legacy)
+  });
+
+  test("handles script-variant codes case-insensitively", () => {
+    // kk-Cyrl and mn-Cyrl are mixed-case; lowercase versions should still work.
+    expect(normalizeOutLang("kk-Cyrl")).toBe("kk-Cyrl");
+    expect(normalizeOutLang("kk-cyrl")).toBe("kk-Cyrl");
+    expect(normalizeOutLang("KK-CYRL")).toBe("kk-Cyrl");
+    expect(normalizeOutLang("mn-Cyrl")).toBe("mn-Cyrl");
+    expect(normalizeOutLang("mn-cyrl")).toBe("mn-Cyrl");
   });
 
   test("keeps unknown codes for upstream to judge", () => {
@@ -79,10 +100,14 @@ describe("normalizeOutLang", () => {
   });
 
   test("the supported set matches the extension's language list", () => {
-    expect(SUPPORTED_LANGS.size).toBe(38);
+    // The full `languages` list served by POST /api/v1/config (build 0.2.2).
+    expect(SUPPORTED_LANGS.size).toBe(102);
     expect(SUPPORTED_LANGS.has("zh-TW")).toBe(true);
     expect(SUPPORTED_LANGS.has("yue")).toBe(true);
     expect(SUPPORTED_LANGS.has("fil")).toBe(true);
+    expect(SUPPORTED_LANGS.has("el")).toBe(true);
+    expect(SUPPORTED_LANGS.has("kk-Cyrl")).toBe(true);
+    expect(SUPPORTED_LANGS.has("mn-Cyrl")).toBe(true);
   });
 });
 
@@ -159,8 +184,26 @@ describe("authHeaders", () => {
   test("carries the extension's identity headers", () => {
     const h = authHeaders({ userId: "u1", token: "t1" });
     expect(h["x-source"]).toBe("pc_plugin");
+    expect(h["x-app-version"]).toBe(EXT_APP_VERSION);
     expect(h["x-id"]).toBe("u1");
     expect(h["x-token"]).toBe("t1");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Anon login
+// ---------------------------------------------------------------------------
+
+describe("createAuthClient", () => {
+  test("announces the extension version in anon login", async () => {
+    let headers;
+    const fetchImpl = async (url, init) => {
+      headers = init.headers;
+      return new Response(JSON.stringify({ userId: "u1", token: "t1" }), { status: 200 });
+    };
+    await createAuthClient({ fetchImpl }).authorize();
+    expect(headers["x-app-version"]).toBe(EXT_APP_VERSION);
+    expect(headers["x-source"]).toBe("pc_plugin");
   });
 });
 
@@ -490,9 +533,30 @@ describe("instruction stripping", () => {
 describe("detectTargetLang", () => {
   test("finds language words", () => {
     expect(detectTargetLang("translate to French")).toBe("fr");
+    expect(detectTargetLang("translate to Japanese")).toBe("ja");
     expect(detectTargetLang("翻译成日语")).toBe("ja");
     expect(detectTargetLang("target_lang=de")).toBe("de");
+    expect(detectTargetLang("target_lang: kk")).toBe("kk");
+    expect(detectTargetLang("target_lang: ckb")).toBe("ckb");
+    expect(detectTargetLang("target_lang: kk-Cyrl")).toBe("kk-Cyrl");
     expect(detectTargetLang("nothing here")).toBeNull();
+  });
+
+  test("natural-language names map to supported languages", () => {
+    // Update the README's natural-language count (20) if this changes.
+    // LANG_WORDS is keyed by language code; values are arrays of natural-language names.
+    expect(LANG_WORDS).toBeDefined();
+    const codes = new Set(Object.keys(LANG_WORDS));
+    expect(codes.size).toBe(20); // zh, en, ja, ko, fr, de, es, pt, it, ru, ar, th, vi, id, ms, hi, tr, nl, pl, zh-TW
+    for (const code of codes) {
+      expect(SUPPORTED_LANGS.has(code)).toBe(true);
+    }
+  });
+
+  test("target_lang: accepts every supported code", () => {
+    for (const code of SUPPORTED_LANGS) {
+      expect(detectTargetLang(`target_lang: ${code}`)).toBe(code);
+    }
   });
 });
 
