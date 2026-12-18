@@ -56,7 +56,7 @@
 
 通过腾讯混元翻译网页接口调用，请求参数与官方 Chrome 扩展逐字段一致。供应商使用 Chat Completions，Magpie 负责转换客户端协议。默认目标语言为简体中文；系统提示词或指令中的明确翻译指令（如「翻译成英语」）优先于插件默认值。只翻译最后一条 user 文本，不支持对话记忆、图片、工具、推理或结构化输出。请在翻译客户端显式选择上述模型，避免将其用于聊天、编程或自动路由的通用任务。
 
-支持的语言：`zh`（简体中文）、`zh-TR`（繁体中文）、`yue`、`en`、`ja`、`ko`、`fr`、`de`、`es`、`pt`、`ru`、`ar`、`it`、`th`、`tr`、`vi`、`ms`、`id`、`fil`、`hi`、`pl`、`cs`、`nl`、`km`、`my`、`fa`、`gu`、`ur`、`te`、`mr`、`he`、`bn`、`ta`、`uk`、`bo`、`kk`、`mn`、`ug`。常见别名（`zh-TW`、`zh-Hant`、`pt-BR` 等）自动映射。
+支持的语言共 102 种（与官方扩展 0.2.2 的语言表一致）：`zh`（简体中文）、`zh-TW`（繁体中文）、`yue`、`en`、`ja`、`ko`、`fr`、`de`、`es`、`pt`、`ru`、`ar`、`it`、`th`、`tr`、`vi`、`ms`、`id`、`fil`、`hi`、`pl`、`cs`、`nl`、`km`、`my`、`fa`、`gu`、`ur`、`te`、`mr`、`he`、`bn`、`ta`、`uk`、`bo`、`kk`、`mn`、`ug`、`el`、`ro`、`hu`、`bg`、`sr`、`hr`、`sk`、`sl`、`sq`、`mk`、`be`、`lt`、`lv`、`et`、`fi`、`sv`、`da`、`nb`、`nn`、`is`、`ga`、`gd`、`cy`、`ca`、`gl`、`eu`、`af`、`lb`、`mt`、`eo`、`yi`、`hy`、`ka`、`az`、`uz`、`ky`、`tk`、`tg`、`tt`、`ba`、`ku`、`ckb`、`ps`、`ne`、`si`、`pa`、`sd`、`as`、`or`、`kn`、`ml`、`sa`、`lo`、`jv`、`su`、`ceb`、`war`、`sw`、`am`、`so`、`mg`、`ht`、`kk-Cyrl`、`mn-Cyrl`。常见别名（`zh-CN`、`zh-Hant`、`pt-BR` 等）自动映射；历史遗留代码（`no`→`nb`、`iw`→`he`、`ji`→`yi`、`jw`→`jv`、`mo`→`ro`）也能映射。指令中的自然语言目标语识别（如「翻译成日语」）覆盖其中 20 种；其余语言可在系统提示词或指令行中用 `target_lang: <代码>`（如 `target_lang: kk`）显式指定，对全部 102 种语言有效。
 
 多段文本按空行分段逐段翻译，全部成功后按原顺序合并返回。流式请求在完整翻译成功后输出 SSE，不是逐 token 实时翻译。token usage 为 0，未提供可验证的上游额度，不上报虚构用量。插件不保存原文、译文或独立统计文件。
 
